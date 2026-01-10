@@ -1,0 +1,16 @@
+﻿<Window x:Class="RacetrimLiveryTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:RacetrimLiveryTool"
+        mc:Ignorable="d"
+        Title="Racetrim Livery Tool" Height="640" Width="1080">
+    <Grid>
+        <Button Name="UploadBtn" Click="Upload_Click" Content="Upload" Height="100" Width="100" Margin="87,48,613,286"></Button>
+        <Button Name="DonwloadBtn" Click="Download_Click" Content="Download" Height="100" Width="100" Margin="622,48,78,286"></Button>
+        <CheckBox Name="StartupToggle" Checked="ToggleStartup" Unchecked="UntoggleStartup" Content="Open on Windows startup" Height="20" Width="164" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,388,0,0"/>
+        <TextBlock Name="Status" Text="Click a button to start." FontSize="36" HorizontalAlignment="Center" Height="50" Margin="0,73,0,311"></TextBlock>
+        <Button x:Name="FolderPathBtn" Click="SetFolderPath" Content="Set Folder Path" Width="100" Margin="227,467,753,105"/>
+    </Grid>
+</Window>
