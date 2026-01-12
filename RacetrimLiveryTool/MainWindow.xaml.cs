@@ -21,6 +21,9 @@ using System.Windows.Shapes;
 using System.Threading.Tasks;
 using System.Diagnostics;
 
+using System.Configuration;
+using Microsoft.Extensions.Configuration;
+
 namespace RacetrimLiveryTool
 {
     /// <summary>
@@ -30,17 +33,20 @@ namespace RacetrimLiveryTool
 
     internal class DriveAPI
     {
-        public async Task DownloadLivery(string ACCdir)
+        // Download function
+        public async Task DownloadLivery(string ACCdir, TextBlock status)
         {
             UserCredential cred;
+            string client_id = "168338213886-1udorabbjrrsn4bf2r0h3f4l0t63gqlk.apps.googleusercontent.com";
 
-            using (var stream = new FileStream("client_secrets.json", FileMode.Open, FileAccess.Read))
-            {
-                cred = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-                    GoogleClientSecrets.FromStream(stream).Secrets,
-                    new[] { DriveService.Scope.Drive },
-                    "user", CancellationToken.None, new FileDataStore("Drive.TestDataStore"));
-            }
+            ClientSecrets secrets = new ClientSecrets();
+            secrets.ClientId = client_id;
+
+            // with file. uncomment GoogleClientSecrets if string doesn't work
+            cred = await GoogleWebAuthorizationBroker.AuthorizeAsync(
+                secrets,
+                new[] { DriveService.Scope.Drive },
+                "user", CancellationToken.None, new FileDataStore("Drive.TestDataStore"));
 
             var userservice = new DriveService(new BaseClientService.Initializer
             {
@@ -56,9 +62,11 @@ namespace RacetrimLiveryTool
             var testfolder = folderreq.Execute();
 
             System.Windows.MessageBox.Show("Description of my file: " + testfolder.Files.Count().ToString());
+
             foreach (var folder in testfolder.Files)
             {
                 Debug.WriteLine(folder.Name + " : " + folder.Id);
+                status.Text = "Downloading " + folder.Name + "...";
 
                 DirectoryInfo irlfolder = Directory.CreateDirectory(ACCdir + "\\" + folder.Name);
 
@@ -86,17 +94,20 @@ namespace RacetrimLiveryTool
             }
         }
 
+        // Upload function
         public async Task UploadLivery(string livery, string liverypath, string[] contents)
         {
             UserCredential cred;
+            string client_id = "168338213886-1udorabbjrrsn4bf2r0h3f4l0t63gqlk.apps.googleusercontent.com";
 
-            using (var stream = new FileStream("client_secrets.json", FileMode.Open, FileAccess.Read))
-            {
-                cred = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-                    GoogleClientSecrets.FromStream(stream).Secrets,
-                    new[] { DriveService.Scope.Drive },
-                    "user", CancellationToken.None, new FileDataStore("Drive.TestDataStore"));
-            }
+            ClientSecrets secrets = new ClientSecrets();
+            secrets.ClientId = client_id;
+
+            // with file. uncomment GoogleClientSecrets if string doesn't work
+            cred = await GoogleWebAuthorizationBroker.AuthorizeAsync(
+                secrets,
+                new[] { DriveService.Scope.Drive },
+                "user", CancellationToken.None, new FileDataStore("Drive.TestDataStore"));
 
             var userservice = new DriveService(new BaseClientService.Initializer
             {
@@ -150,33 +161,45 @@ namespace RacetrimLiveryTool
             // if folder with files, update files
             if (liveryfolder.Files.Count() > 0)
             {
-                /*
+                
                 foreach (var filepath in contents)
                 {
                     var file = new FileStream(filepath, FileMode.Open, FileAccess.Read);
-                    
+
                     var files = filepath.Split('\\');
                     var filename = files.Last();
 
-                    // first, specify what we want to create
+                    string filetype = "";
+
+                    if (filename.EndsWith("json")) filetype = "application/json";
+                    else if (filename.EndsWith(".png")) filetype = "image/png";
+                    else if (filename.EndsWith("_1.dds")) filetype = "image/dds";
+                    else continue;
+
+                        // first, specify what we want to create
                     var filedata = new Google.Apis.Drive.v3.Data.File()
                     {
                         Name = filename,
-                        MimeType = "application/vnd.google-apps.file",
                         Parents = new List<string>
                     {
                         newfolder.Id
                     }
                     };
 
-                    // next, create the file in Google Drive
-                    var createfile = userservice.Files.Update(filedata, "", file);
-                    createfile.SupportsAllDrives = true;
-                    createfile.Fields = "id";
-                    var newfile = createfile.Execute();
-                    Debug.WriteLine("Folder ID: " + newfile.Id);
+                    foreach (var googlefile in liveryfolder.Files)
+                    {
+                        // next, find the correct file & update the file in Google Drive
+                        if (googlefile.Name == filename)
+                        {
+                            var createfile = userservice.Files.Update(filedata, googlefile.Id, file, filetype);
+                            createfile.SupportsAllDrives = true;
+                            createfile.Fields = "id";
+                            var newfile = createfile.Upload();
+                            Debug.WriteLine("Updated file");
+                        }
+                    }
                 }
-                */
+                
             }
             // if folder has no files, create files
             else
@@ -196,14 +219,14 @@ namespace RacetrimLiveryTool
                     else continue;
 
                         // first, specify what we want to create
-                        var filedata = new Google.Apis.Drive.v3.Data.File()
-                        {
-                            Name = filename,
-                            Parents = new List<string>
+                    var filedata = new Google.Apis.Drive.v3.Data.File()
+                    {
+                        Name = filename,
+                        Parents = new List<string>
                     {
                         newfolder.Id
                     }
-                        };
+                    };
 
                     // next, create the file in Google Drive
                     var createfile = userservice.Files.Create(filedata, file, filetype);
@@ -252,7 +275,7 @@ namespace RacetrimLiveryTool
             if (liveryfolder.FolderName.EndsWith("Assetto Corsa Competizione\\Customs\\Liveries") == true)
             {
                 Status.Text = "Downloading, please do not close this window...";
-                await driveAPI.DownloadLivery(liveryfolder.InitialDirectory);
+                await driveAPI.DownloadLivery(liveryfolder.InitialDirectory, Status);
                 Status.Text = "Download complete!";
             }
             else
